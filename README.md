@@ -65,7 +65,7 @@ See [PLAN.md](PLAN.md).
 - [x] Trial scheduler + seeded Stroop generator (day 2)
 - [x] Stroop UI with results (day 3)
 - [x] n-back, visual search (generators, d′, slopes, playable UI with plain-language results)
-- [~] Results explainer UI: Stroop has RT histogram with model overlay, local history, CSV export (other tasks pending)
+- [~] Results explainer UI: Stroop has RT histogram with model overlay (quantile fit computed in a worker, EZ fallback), local history, CSV export (other tasks pending)
 - [x] Simulated-quantile fit (v, a, Ter, optional bias z) + Web Worker wrapper
 - [ ] Playwright e2e, perf budgets
 

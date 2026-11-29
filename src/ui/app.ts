@@ -5,10 +5,13 @@ import {
   type StroopAnalysis,
   type StroopResult,
 } from "../analysis";
+import type { DdmParams } from "../ddm/types";
 import { trialsToCsv } from "../export";
 import { loadHistory, saveRun, clearHistory, type RunRecord } from "../history";
 import { makeEdges, modelHistogram, rtHistogram } from "../histogram";
 import { histogramChart } from "./histogramChart";
+import { fitInWorker } from "../ddm/fitClient";
+import { describeQuantileFit } from "../fitSummary";
 import { TrialScheduler } from "../tasks/engine";
 import {
   COLORS,
@@ -281,13 +284,24 @@ function showResults(
       ? [{ correct: r.correct, rt: r.rt }]
       : [],
   );
-  const chart =
+  const edges = makeEdges(0.15, 1.5, 15);
+  const drawChart = (model: DdmParams | null): SVGElement | null =>
     validTrials.length >= 5
       ? histogramChart(
-          rtHistogram(validTrials, makeEdges(0.15, 1.5, 15)),
-          o.fit ? modelHistogram(o.fit, makeEdges(0.15, 1.5, 15), 2000) : null,
+          rtHistogram(validTrials, edges),
+          model ? modelHistogram(model, edges, 2000) : null,
         )
       : null;
+  const chart = drawChart(o.fit);
+  const chartHost = el("div", {}, chart ? [chart] : []);
+  const fitNote = el("p", {
+    class: "muted",
+    attrs: { role: "status" },
+    text:
+      validTrials.length >= 20
+        ? "Fitting the full model in the background…"
+        : "",
+  });
   const csvBtn = el("button", { text: "Download CSV" });
   csvBtn.addEventListener("click", () => downloadCsv(results));
   const head = el("tr", {}, [
@@ -322,7 +336,7 @@ function showResults(
       ...(chart
         ? [
             el("h3", { text: "Correct response times" }),
-            chart,
+            chartHost,
             el("p", {
               class: "muted",
               text: o.fit
@@ -331,6 +345,7 @@ function showResults(
             }),
           ]
         : []),
+      fitNote,
       el("p", {
         class: "muted",
         text: "Parameters are EZ-diffusion estimates (noise fixed at 0.1); with ~20 trials per condition they are rough.",
@@ -345,4 +360,18 @@ function showResults(
     ]),
   );
   again.focus();
+  if (validTrials.length >= 20) {
+    fitInWorker(validTrials, { freeZ: true })
+      .then((fit) => {
+        if (!chartHost.isConnected) return;
+        const next = drawChart(fit.params);
+        if (next) chartHost.replaceChildren(next);
+        fitNote.textContent = describeQuantileFit(fit);
+      })
+      .catch(() => {
+        if (chartHost.isConnected)
+          fitNote.textContent =
+            "The full model fit could not run; showing the EZ-diffusion estimate.";
+      });
+  }
 }

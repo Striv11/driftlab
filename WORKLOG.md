@@ -61,3 +61,10 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Learned: normalising densities by total trial count (not in-range count) keeps observed and simulated histograms comparable.
 - Not done: the overlay uses the EZ fit, not the quantile fit (worker not wired into UI yet); n-back/search results lack history/CSV; loading/error states for the fit; nothing browser-verified.
 - Next: wire `fitInWorker` into results with a loading state, extend history/CSV to the other tasks, then day 7 (Playwright, perf budget).
+
+## 2026-11-29, Day 6 (part 2)
+
+- Wired `fitInWorker` into the Stroop results: the EZ overlay shows immediately, a status line says the full model is fitting, then the histogram overlay is replaced by the simulated-quantile fit (free start bias z) with a plain-language line from the new `src/fitSummary.ts` (+ tests). Worker failure falls back to the EZ overlay with a message; results are ignored if the user already left the screen.
+- Learned: keeping the cheap EZ result as the first paint means the loading state is never an empty box.
+- Not done: still not browser-verified (no browser here), so the worker path is untested end to end; n-back/search lack history/CSV; no perf budget yet.
+- Next: history/CSV for n-back and search, then day 7 (Playwright, fit < 1 s benchmark, screenshots).
